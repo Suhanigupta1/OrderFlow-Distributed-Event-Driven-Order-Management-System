@@ -35,3 +35,51 @@ curl -i http://localhost:8081/api/v1/users/me
 ```
 
 Expect HTTP 200 for readiness when PostgreSQL is available. Expect HTTP 401 with a Bearer challenge and application/problem+json for the profile request. No token can authenticate a real client at this step.
+
+## Step 2.2 · Persistence
+
+Flyway applies [V2](../../user-service/src/main/resources/db/migration/V2__create_refresh_tokens.sql) after V1. Hibernate checks both entity mappings at startup with ddl-auto=validate. The existing JPA, PostgreSQL and Flyway dependencies cover this step.
+
+```mermaid
+erDiagram
+    USERS ||--o{ REFRESH_TOKENS : owns
+    USERS {
+        uuid id PK
+        text email
+        text password_hash
+        text role
+    }
+    REFRESH_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        uuid family_id
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+```
+
+### Follow a database operation
+
+1. A new User gets the CUSTOMER role. EnumType.STRING stores the name, so reordering Java enum constants cannot reinterpret existing rows. Hibernate generates UUIDs and audit timestamps. The protected no-argument constructor lets JPA materialize existing records.
+2. UserRepository uses lower(email) to match the V1 expression index. Two competing registrations can both pass an existence check. The unique index decides which insert succeeds. The registration step will translate that constraint violation to HTTP 409.
+3. Each refresh token points to one user through a lazy many-to-one relationship. A user lookup does not load session history. Resolve any required lazy data within a transaction because open-in-view is disabled.
+4. Store a lowercase, 64-character hexadecimal digest of a high-entropy random token. The database checks format and uniqueness. The future issuer is responsible for hashing before persistence. BCrypt remains appropriate for human-chosen passwords.
+5. The token is inactive at its exact expiry time. Repeated revocation preserves the first timestamp. The family ID groups replacements for one session. Separate indexes support user session lookup, family investigation and expiry scans.
+
+### Transaction boundary for future rotation
+
+Spring Data generates the repository implementations. The token query requests PESSIMISTIC_WRITE. The caller must hold a transaction across lookup, validation, revocation and replacement. A second transaction targeting the same token waits until the first completes. This row lock alone cannot serialize every operation involving different members of a family. Reuse handling and concurrent rotation tests belong to Step 2.5.
+
+### Reproduce the checks
+
+Run the build and start commands above to apply V2 locally. Inspect migration history and indexes without querying account data.
+
+```sh
+./mvnw -pl user-service -Dtest=PersistenceTests test
+docker compose exec db psql -U user_app -d user_db -c 'SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank'
+docker compose exec db psql -U user_app -d user_db -c '\d refresh_tokens'
+```
+
+The repository tests flush writes and clear the persistence context before reading back records. Otherwise, a test could simply read the same in-memory entity and miss a broken database mapping.

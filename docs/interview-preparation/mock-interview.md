@@ -19,3 +19,6 @@ Attempt these questions after the whole project is complete and deployed. Use th
 1. Why can an unmapped endpoint return 401 before Spring MVC returns 404? Where would you customize that response?
 2. What does stateless authentication change about the security context between requests? When would you revisit the CSRF decision?
 3. Why can two BCrypt hashes for the same password differ, and how should the login service verify one?
+4. Two registrations with differently capitalized versions of one email arrive together. Which layer guarantees uniqueness, and why?
+5. What changes when a JPA test flushes and clears its persistence context before reading an entity again?
+6. Two requests present the same refresh token. Where must the transaction start and end for a pessimistic lock to protect rotation?

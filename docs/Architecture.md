@@ -1,5 +1,7 @@
 # Event-Driven Order Management System
 
+> **Step 2.2** — User Service maps users and refresh tokens through JPA. The [persistence design](milestones/milestone-02-security.md) uses a nullable revocation timestamp in place of the conceptual boolean. Token issuance and rotation are pending.
+
 > **Step 2.1** — User Service applies a stateless [Spring Security filter chain](milestones/milestone-02-security.md) on port 8081. Only the three GET health probes are public. The authentication APIs in section 13 are planned.
 
 > **Implementation status · Milestone 1** — The gateway and six service applications expose health checks. Each business service has a dedicated PostgreSQL database and a V1 migration. Kafka and Redis run as local infrastructure. Business flows below describe the target architecture. See the [HLD](architecture/HLD.md), [LLD](architecture/LLD.md) and [runbook](../README.md).
