@@ -84,3 +84,5 @@ docker compose --profile apps down
 - [Foundation study guide with answers](docs/interview-preparation/milestone-01-foundation.md)
 - [User Service walkthrough, testing and Swagger](docs/milestones/milestone-02-security.md)
 - [User Service study guide with 23 answers](docs/interview-preparation/milestone-02-user-service.md)
+
+- [Milestone 3 · Product Service design and implementation plan](docs/milestones/milestone-03-product-service.md)
