@@ -83,3 +83,49 @@ docker compose exec db psql -U user_app -d user_db -c '\d refresh_tokens'
 ```
 
 The repository tests flush writes and clear the persistence context before reading back records. Otherwise, a test could simply read the same in-memory entity and miss a broken database mapping.
+
+## Step 2.3 · Customer registration
+
+After building and starting User Service, run this example twice with a disposable local account. The first request creates a row and the second returns a conflict. The gateway has no registration route yet.
+
+```sh
+curl -i http://localhost:8081/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Sam","email":"sam@example.org","password":"local-example-only"}'
+```
+
+| Result | HTTP | Body |
+|---|---|---|
+| Created | 201 | id, name, normalized email and CUSTOMER role |
+| Validation failure or unsupported field | 400 | INVALID_REQUEST with invalid field names when available |
+| Duplicate email | 409 | EMAIL_ALREADY_EXISTS |
+
+The request record trims names and email addresses. Names support up to 100 characters, emails up to 254. Passwords retain whitespace and require at least 12 Java string units and at most 72 UTF-8 bytes. These are initial project choices. BCrypt limits input by bytes. The DTO redacts its string representation and the response excludes credentials. Unknown JSON fields are rejected throughout User Service, including role. The explicit 409 makes existing email addresses discoverable. Reassess this trade-off and add throttling before public deployment.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant M as Spring MVC
+    participant A as AuthService
+    participant P as PostgreSQL
+    C->>M: POST register
+    M->>M: Deserialize and validate
+    M->>A: Valid RegisterRequest
+    A->>A: BCrypt hash and normalize email
+    A->>P: Insert customer on conflict do nothing
+    alt One row inserted
+        P-->>A: 1
+        A-->>C: 201 via UserResponse
+    else Email already exists
+        P-->>A: 0
+        A-->>C: 409 via controller advice
+    end
+```
+
+The transaction starts at the repository method so password hashing finishes before a connection is needed. The insert targets the existing lower(email) index. Two concurrent callers may both see an unused address if they check first. A single insert lets PostgreSQL resolve the race. Other constraints still raise errors. This SQL is PostgreSQL-specific and bypasses JPA lifecycle callbacks, so the insert supplies the UUID and role and uses database timestamp defaults.
+
+The integration test releases two HTTP clients through a barrier on Java 21 virtual threads and requires one 201 and one 409. This verifies a concurrent request scenario, not throughput.
+
+```sh
+./mvnw -pl user-service -Dtest=RegistrationTests test
+```

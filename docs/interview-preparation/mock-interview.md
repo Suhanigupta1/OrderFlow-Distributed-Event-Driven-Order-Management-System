@@ -22,3 +22,6 @@ Attempt these questions after the whole project is complete and deployed. Use th
 4. Two registrations with differently capitalized versions of one email arrive together. Which layer guarantees uniqueness, and why?
 5. What changes when a JPA test flushes and clears its persistence context before reading an entity again?
 6. Two requests present the same refresh token. Where must the transaction start and end for a pessimistic lock to protect rotation?
+7. Why does registration hash the password before opening its database transaction? What changes if the transaction wraps the entire service method?
+8. How does the conflict target prevent an unrelated database error from becoming a misleading HTTP 409?
+9. How would you prevent privilege escalation through a registration DTO? What information does a duplicate-email response reveal?

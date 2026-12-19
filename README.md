@@ -1,6 +1,6 @@
 # OrderFlow
 
-**Milestone 2 in progress · Step 2.2** — [User Service security and persistence](docs/milestones/milestone-02-security.md). Flyway manages users and refresh-token records. Health probes remain public. Registration, login, token rotation and JWT verification are still pending.
+**Milestone 2 in progress · Step 2.3** — [Customer registration](docs/milestones/milestone-02-security.md#step-23--customer-registration) is available directly on User Service at `POST http://localhost:8081/api/v1/auth/register`. Login, token rotation and JWT verification are pending.
 
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 

@@ -2,6 +2,9 @@ server:
   port: 8081
   shutdown: graceful
 spring:
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   application:
     name: user-service
   config:
