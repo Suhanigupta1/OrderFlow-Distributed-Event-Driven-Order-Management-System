@@ -1,6 +1,6 @@
 # OrderFlow roadmap
 
-[Architecture.md](Architecture.md) defines the target. Each milestone has a feature branch, automated checks, design notes and an interview review before the next milestone.
+[Architecture.md](Architecture.md) defines the target. Each milestone has a feature branch, automated checks and design notes. Save questions in the [mock interview](interview-preparation/mock-interview.md) as each milestone finishes. Conduct the mock interview after the entire project is complete and deployed.
 
 | Stage | Demonstration |
 |---|---|

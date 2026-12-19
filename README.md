@@ -74,4 +74,5 @@ docker compose --profile apps down
 - [Architecture specification](docs/Architecture.md) and [roadmap](docs/plan.md)
 - [High-level design](docs/architecture/HLD.md) and [low-level design](docs/architecture/LLD.md)
 - [Foundation walkthrough](docs/milestones/milestone-01-foundation.md)
-- [Interview questions and answers](docs/interview-preparation/milestone-01-foundation.md)
+- [Post-deployment mock interview · questions only](docs/interview-preparation/mock-interview.md)
+- [Foundation study guide with answers](docs/interview-preparation/milestone-01-foundation.md)
