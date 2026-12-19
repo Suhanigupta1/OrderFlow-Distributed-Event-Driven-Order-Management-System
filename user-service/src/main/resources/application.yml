@@ -38,3 +38,13 @@ logging:
     # HTTP client maps and validation errors can contain raw credentials at DEBUG.
     org.springframework.web: INFO
     org.hibernate.orm.jdbc.bind: "OFF"
+springdoc:
+  api-docs:
+    enabled: ${ORDERFLOW_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${ORDERFLOW_DOCS_ENABLED:true}
+    persist-authorization: false
+    validator-url: ""
+  override-with-generic-response: false
+  default-produces-media-type: application/json
+  paths-to-match: /api/v1/**

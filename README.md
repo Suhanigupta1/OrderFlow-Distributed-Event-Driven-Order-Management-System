@@ -1,6 +1,6 @@
 # OrderFlow
 
-**Milestone 2 in progress · Step 2.7** — User Service on port 8081 supports registration, login, refresh and logout under `/api/v1/auth`, plus [GET /api/v1/users/me](docs/milestones/milestone-02-security.md) with a Bearer access token. Local restarts invalidate RS256 access tokens unless a stable signing key is configured. Gateway integration is pending.
+**Milestone 2 · User Service** — [Open Swagger UI](http://localhost:8081/swagger-ui/index.html) or [view the OpenAPI contract](http://localhost:8081/v3/api-docs) after local startup. Register, log in, authorize with the access JWT, read your profile and rotate or revoke a session. [Follow the walkthrough](docs/milestones/milestone-02-security.md#step-28--swagger-ui). Gateway routing is pending.
 
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 
@@ -82,3 +82,5 @@ docker compose --profile apps down
 - [Foundation walkthrough](docs/milestones/milestone-01-foundation.md)
 - [Post-deployment mock interview · questions only](docs/interview-preparation/mock-interview.md)
 - [Foundation study guide with answers](docs/interview-preparation/milestone-01-foundation.md)
+- [User Service walkthrough, testing and Swagger](docs/milestones/milestone-02-security.md)
+- [User Service study guide with 23 answers](docs/interview-preparation/milestone-02-user-service.md)

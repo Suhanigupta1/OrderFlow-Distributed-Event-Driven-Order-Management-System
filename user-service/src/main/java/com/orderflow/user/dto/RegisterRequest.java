@@ -1,5 +1,7 @@
 package com.orderflow.user.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
@@ -9,6 +11,7 @@ import jakarta.validation.constraints.Size;
 
 import java.nio.charset.StandardCharsets;
 
+@Schema(example = "{\"name\":\"Sam\",\"email\":\"sam@example.org\",\"password\":\"local-example-only\"}")
 public record RegisterRequest(
         @NotBlank @Size(max = 100) @Pattern(regexp = "[^\\x00]*") String name,
         @NotBlank @Email @Size(max = 254) @Pattern(regexp = "[^\\x00]*") String email,
@@ -20,6 +23,7 @@ public record RegisterRequest(
         if (email != null) email = email.strip();
     }
 
+    @Schema(hidden = true)
     @AssertTrue(message = "Password must fit within 72 UTF-8 bytes")
     public boolean isPasswordWithinByteLimit() {
         return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;

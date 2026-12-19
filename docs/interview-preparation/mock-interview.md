@@ -37,3 +37,5 @@ Attempt these questions after the whole project is complete and deployed. Use th
 19. How would you prove a failed token replacement rolls back a revocation that Hibernate has already flushed? Why is a mock repository insufficient?
 20. What belongs in a Mockito unit test, a PostgreSQL integration test and a complete HTTP authentication flow? Which risks remain after all three pass?
 21. Why can high line coverage hide a missed authorization branch? Give one example from the token issuer and explain the regression test.
+22. What is the difference between OpenAPI, Swagger UI and Spring Security? How do you test for drift between the documented contract and runtime behavior?
+23. Why declare bearerAuth only on the profile operation? What can go wrong if Swagger sends an expired JWT on refresh?

@@ -1,6 +1,6 @@
 # Event-Driven Order Management System
 
-> **Step 2.7** — User Service exposes three health probes, four POST authentication endpoints and a protected GET /api/v1/users/me on port 8081. The [profile flow](milestones/milestone-02-security.md) uses the verified JWT subject for ownership and PostgreSQL for current account data. Step 2.7 tests all five endpoints together and verifies rollback after signing failure. The gateway is not yet integrated.
+> **Milestone 2** — User Service exposes all five identity APIs directly on port 8081. See the [interactive API guide](milestones/milestone-02-security.md#step-28--swagger-ui), [identity HLD](architecture/HLD.md#milestone-2--identity-and-sessions) and [authentication LLD](architecture/LLD.md#milestone-2--authentication-internals). The gateway is not yet integrated.
 
 > **Implementation status · Milestone 1** — The gateway and six service applications expose health checks. Each business service has a dedicated PostgreSQL database and a V1 migration. Kafka and Redis run as local infrastructure. Business flows below describe the target architecture. See the [HLD](architecture/HLD.md), [LLD](architecture/LLD.md) and [runbook](../README.md).
 

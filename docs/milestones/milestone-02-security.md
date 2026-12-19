@@ -357,3 +357,49 @@ The clean User Service verify run passed 42 tests with zero failures, errors or 
 Fourteen branch outcomes remain uncovered. Examples include invalid token timestamp ordering, missing claims and invalid key configuration. A line can execute while only one side of its condition runs. Inspect the highlighted branches in the HTML report before prioritizing new tests.
 
 During review, DEBUG logging of test HTTP maps exposed disposable passwords and tokens. Spring Web now defaults to INFO and Hibernate bind tracing is off. The rollback test checks captured output for its fixture password, raw refresh token and provider diagnostic. This is a targeted regression check. External logging configuration and infrastructure access logs still need review at deployment.
+
+## Step 2.8 · Swagger UI
+
+Springdoc's Web MVC starter reads Spring mappings and DTOs to generate OpenAPI. The bundled UI renders that contract. The API remains protected by Spring Security even when called from Swagger. No new database migration is required.
+
+### Start from the repository root
+
+With Docker and Java 21 available, copy the local environment template once. Preserve existing database credentials.
+
+```sh
+cp -n .env.example .env
+./mvnw -pl user-service -am clean verify
+docker compose --profile apps up -d --build user-service
+curl -fsS http://localhost:8081/actuator/health/readiness
+```
+
+Open [Swagger UI](http://localhost:8081/swagger-ui/index.html). The [OpenAPI JSON](http://localhost:8081/v3/api-docs) and [YAML](http://localhost:8081/v3/api-docs.yaml) are generated at runtime. Use local test data only. Swagger can display both tokens and passwords in the browser's request and response history.
+
+### Five-operation demo
+
+Select **Try it out** on each operation and click **Execute**. The examples are placeholders. Use one disposable address and password throughout.
+
+| Order | Request | Action and expected outcome |
+|---|---|---|
+| 1 | POST /api/v1/auth/register | Use a unique email and at least 12 password characters. Expect 201. Repeat to see 409. |
+| 2 | POST /api/v1/auth/login | Submit the same email and password. Expect 200. Retain both tokens privately. |
+| 3 | GET /api/v1/users/me | Select **Authorize** and paste only the accessToken value. Swagger adds Bearer. Expect 200 and your account ID. |
+| 4 | POST /api/v1/auth/refresh | Replace the example refreshToken with the latest opaque token. Expect 200. Replace both saved tokens and authorize again with the new access token. Replaying the previous refresh token revokes the session. |
+| 5 | POST /api/v1/auth/logout | Submit the newest refresh token. Expect 204. Refresh with it to verify 401. Clear Swagger's authorization separately. |
+
+The Swagger authorization dialog only changes what the browser sends. Signing out there does not revoke a server session. Server logout ends renewal and existing access JWTs remain valid until expiry. Locally generated keys change on restart.
+
+### Exposure and verification
+
+The UI and specifications are available anonymously for local demos. Authorization persistence and the remote validator are disabled. Set ORDERFLOW_DOCS_ENABLED=false in the environment and recreate User Service to disable both UI and API docs. Keep documentation disabled or behind controlled access for deployment. Never commit tokens or production request captures.
+
+```sh
+./mvnw -pl user-service -Dtest=FoundationTests test
+./mvnw clean verify
+```
+
+FoundationTests verifies that the generated contract contains exactly the five intended paths, declares JWT authorization only on the profile, includes example DTOs, documents errors and leaves the 204 response empty. Runtime tests independently verify access control. See the [23 interview answers](../interview-preparation/milestone-02-user-service.md) for review after the project is deployed.
+
+### Milestone 2 verification snapshot
+
+The full reactor passed 56 tests, including 44 in User Service, with zero failures, errors or skips. The final User Service JaCoCo report counted 270 of 277 lines (97.5%) and 44 of 58 branches (75.9%). The earlier Step 2.7 figures predate OpenAPI configuration. After rebuilding the Compose service, readiness returned UP, Swagger UI served its HTML and initializer, and the live contract listed five paths with bearerAuth only on GET /api/v1/users/me.

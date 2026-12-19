@@ -57,6 +57,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
     environment:
+      ORDERFLOW_DOCS_ENABLED: ${ORDERFLOW_DOCS_ENABLED:-true}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/user_db
       USER_DB_PASSWORD: ${USER_DB_PASSWORD}
   product-service:

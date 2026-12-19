@@ -79,3 +79,52 @@ Only local references use foreign keys. An order item snapshots the unit price a
 | Product listings | Partial category and ID index | Verify with EXPLAIN ANALYZE on representative data |
 
 A nonnegative check prevents an invalid stored value. Two readers can still both see one unit and overwrite the quantity with zero. The inventory milestone must check affected rows from an atomic conditional update. No performance claims follow from index creation alone.
+
+## Milestone 2 · Authentication internals
+
+```mermaid
+classDiagram
+    AuthController --> AuthService : register and login
+    AuthController --> RefreshTokenService : refresh and logout
+    AuthService --> AuthenticationManager : authenticate
+    AuthenticationManager --> DaoAuthenticationProvider
+    DaoAuthenticationProvider --> UserDetailsService
+    DaoAuthenticationProvider --> PasswordEncoder
+    UserDetailsService --> UserRepository
+    AuthService --> UserRepository : insert customer
+    AuthService --> TokenIssuer : issue
+    RefreshTokenService --> TokenIssuer : replace
+    TokenIssuer --> JwtEncoder : sign
+    TokenIssuer --> RefreshTokenRepository : save digest
+    RefreshTokenService --> RefreshTokenRepository : lock and revoke
+    UserController --> UserService : profile
+    UserService --> UserRepository : find by subject
+    UserRepository --> User
+    RefreshTokenRepository --> RefreshToken
+    User "1" <-- "0..*" RefreshToken : owner
+```
+
+| Operation | Transaction boundary | Invariant |
+|---|---|---|
+| Register | One native insert after BCrypt hashing | One lowercased email per account, CUSTOMER only |
+| Login | Load credentials, verify, sign and persist the refresh digest | One new family per successful login |
+| Refresh | Acquire owner lock, lock token, revoke, flush and replace in one transaction | At most one unrevoked row per family, with fixed expiry |
+| Replay | Commit family revocation despite the invalid-token exception | Superseded tokens cannot renew that session |
+| Logout | Acquire owner lock and revoke remaining family member | Repeated requests return 204 |
+| Profile | Read-only lookup by verified UUID | Only the caller's current profile is returned |
+
+### Refresh token state
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active : Login
+    Active --> Expired : Absolute expiry reached
+    Active --> Rotated : Replacement committed
+    Active --> Revoked : Logout or family replay
+    Rotated --> Rotated : Reuse revokes current descendant
+    Rotated --> [*]
+    Revoked --> [*]
+    Expired --> [*]
+```
+
+States above describe one row. A successful rotation creates a new active row in the same family. Expiry is computed from time. Rotation and logout both set revoked_at. The schema does not persist a separate reason. PostgreSQL migrations V1–V3 establish these invariants. See the [implementation walkthrough](../milestones/milestone-02-security.md) for request sequences and exception handling.
