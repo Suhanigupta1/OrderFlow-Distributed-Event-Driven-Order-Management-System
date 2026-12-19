@@ -1,6 +1,8 @@
 package com.orderflow.user;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -27,9 +29,10 @@ class FoundationTests {
         assertThat(flyway.info().pending()).isEmpty();
     }
 
-    @Test
-    void reportsReadiness(@Autowired TestRestTemplate client) {
-        var response = client.getForEntity("/actuator/health/readiness", String.class);
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness"})
+    void reportsHealthWithoutCredentials(String path, @Autowired TestRestTemplate client) {
+        var response = client.getForEntity(path, String.class);
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         assertThat(response.getBody()).contains("\"UP\"");
     }

@@ -13,3 +13,9 @@ Attempt these questions after the whole project is complete and deployed. Use th
 4. **Spring Boot** — What happens internally when `SpringApplication.run(UserServiceApplication.class, args)` executes?
 
 5. **Concurrency and database design** — Two customers simultaneously attempt to purchase the last available unit. Is the inventory table’s `CHECK (available_quantity >= 0)` constraint sufficient to prevent overselling? Explain your reasoning.
+
+## Milestone 2 — User Service
+
+1. Why can an unmapped endpoint return 401 before Spring MVC returns 404? Where would you customize that response?
+2. What does stateless authentication change about the security context between requests? When would you revisit the CSRF decision?
+3. Why can two BCrypt hashes for the same password differ, and how should the login service verify one?

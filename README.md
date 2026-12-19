@@ -1,5 +1,7 @@
 # OrderFlow
 
+**Milestone 2 in progress · Step 2.1** — [User Service security setup and verification](docs/milestones/milestone-02-security.md). Health probes remain public. Other User Service requests require authentication. Registration, login and JWT verification are still pending.
+
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 
 **Milestone 1 · Foundation** — Seven independently packaged applications, six PostgreSQL databases, Flyway migrations, Kafka in KRaft mode and Redis. The applications expose health endpoints. Gateway routes, business APIs, JWT, event handling and the Saga are planned.
