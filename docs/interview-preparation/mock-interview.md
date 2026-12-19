@@ -1,0 +1,15 @@
+# OrderFlow mock interview
+
+Attempt these questions after the whole project is complete and deployed. Use the deployed system and repository to support your answers.
+
+## Milestone 1 — Project foundation
+
+1. **Maven** — Why did you choose a Maven multi-module project? What is the difference between `<dependencies>` and `<dependencyManagement>`?
+
+2. **Microservices** — If every business service has its own database, why are you running only one PostgreSQL container locally? What happens if that container crashes?
+
+3. **Flyway** — You have already deployed `V1__create_users.sql` and now need to add a `phone_number` column. Would you modify the existing migration or create another migration? Why?
+
+4. **Spring Boot** — What happens internally when `SpringApplication.run(UserServiceApplication.class, args)` executes?
+
+5. **Concurrency and database design** — Two customers simultaneously attempt to purchase the last available unit. Is the inventory table’s `CHECK (available_quantity >= 0)` constraint sufficient to prevent overselling? Explain your reasoning.

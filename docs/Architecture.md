@@ -1,5 +1,7 @@
 # Event-Driven Order Management System
 
+> **Implementation status · Milestone 1** — The gateway and six service applications expose health checks. Each business service has a dedicated PostgreSQL database and a V1 migration. Kafka and Redis run as local infrastructure. Business flows below describe the target architecture. See the [HLD](architecture/HLD.md), [LLD](architecture/LLD.md) and [runbook](../README.md).
+
 ## 1. Project Overview
 
 Build a scalable, fault-tolerant, event-driven Order Management System using Java, Spring Boot and microservices architecture.
