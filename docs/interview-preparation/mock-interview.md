@@ -28,3 +28,6 @@ Attempt these questions after the whole project is complete and deployed. Use th
 10. Trace login through AuthenticationManager, DaoAuthenticationProvider, UserDetailsService and BCrypt. Which object supplies the JWT subject?
 11. Why verify issuer, audience and expiry even when a token has a valid signature? Which services should hold the private key?
 12. Why store a fast digest of an opaque refresh token while using an adaptive hash for passwords? What changes if two service replicas generate independent signing keys?
+13. Why can a lock on one refresh-token row miss a replay racing with rotation of a newer token? What does locking the owner cost?
+14. Why flush the revocation before inserting the replacement? How does flushing differ from committing?
+15. How can a 401 response accidentally roll back replay protection? Explain the behavior when a client retries after losing a successful response.

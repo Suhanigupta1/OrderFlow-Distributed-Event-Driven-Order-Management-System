@@ -138,7 +138,7 @@ Run the Step 2.1 build and Compose commands, then register the disposable accoun
 {"email":"sam@example.org","password":"local-example-only"}
 ```
 
-The 200 response contains accessToken, refreshToken, tokenType (Bearer) and expiresIn (900 seconds by default). Cache-Control is no-store. Keep both tokens private. Missing or malformed fields return 400. Unknown accounts and incorrect passwords return the same 401 INVALID_CREDENTIALS. Public clients should omit stale Authorization headers on login. Refresh, logout and profile endpoints come later.
+The 200 response contains accessToken, refreshToken, tokenType (Bearer) and expiresIn (900 seconds by default). Cache-Control is no-store. Keep both tokens private. Missing or malformed fields return 400. Unknown accounts and incorrect passwords return the same 401 INVALID_CREDENTIALS. Public clients should omit stale Authorization headers on login. Refresh and logout are covered in Step 2.5. The profile endpoint is pending.
 
 ```mermaid
 sequenceDiagram
@@ -171,7 +171,7 @@ Spring Security's existing resource server starter supplies Nimbus JOSE support.
 
 JwtConfig restricts verification to RS256, checks the issuer orderflow-user-service and audience orderflow-api, requires a subject and expiry and uses zero clock skew. Keep clocks synchronized. SecurityConfig maps CUSTOMER to ROLE_CUSTOMER. The integration test uses a test-only route to verify the complete filter chain.
 
-Each login gets 32 random bytes encoded as an opaque URL-safe refresh token. Only its SHA-256 digest reaches PostgreSQL. A random token has high entropy, while human-chosen passwords require slow verification with BCrypt. A new family ID separates sessions. The save commits before the response is returned. This step does not implement refresh-token redemption.
+Each login gets 32 random bytes encoded as an opaque URL-safe refresh token. Only its SHA-256 digest reaches PostgreSQL. A random token has high entropy, while human-chosen passwords require slow verification with BCrypt. A new family ID separates sessions. The save commits before the response is returned. See Step 2.5 for redemption.
 
 ### Key and lifetime configuration
 
@@ -196,3 +196,52 @@ Before deployment, provision durable key material, publish only public verificat
 ```
 
 Tests exercise valid credentials, generic errors, input validation, database digest storage, the role mapping and rejection of tampered, expired, wrong-issuer and wrong-audience access tokens. A separate key-loading test reconstructs the same public key across configurations.
+
+## Step 2.5 · Refresh-token rotation and logout
+
+In Postman, log in and copy the refresh token into a private variable named refreshToken. Select No Auth and JSON for both calls. A stale Authorization header can cause Spring Security to reject the request before it reaches the controller.
+
+```json
+{"refreshToken":"{{refreshToken}}"}
+```
+
+| POST endpoint | Expected result |
+|---|---|
+| /api/v1/auth/refresh | 200 and a new token pair with Cache-Control set to no-store |
+| /api/v1/auth/logout | 204 and an empty body, including for an unknown or previously revoked token |
+
+Send the **latest** refresh token to logout. After rotation replace both client tokens together. Missing, blank or oversized fields return 400. Unknown, expired and revoked tokens return the same 401 INVALID_REFRESH_TOKEN on refresh. Logout clears the server-side refresh session. Discard both tokens on the client. A previously signed access JWT remains usable until its own expiry, typically up to 15 minutes.
+
+### Concurrency walkthrough
+
+```mermaid
+sequenceDiagram
+    participant A as Request A
+    participant DB as PostgreSQL
+    participant B as Request B
+    A->>DB: Lock account and read token T1 for update
+    B->>DB: Wait for same account lock
+    A->>DB: Revoke T1, flush, insert T2, commit
+    DB-->>A: Return new pair
+    DB-->>B: Read T1 after commit
+    B->>DB: Detect reuse, revoke family including T2, commit
+    DB-->>B: Return 401
+```
+
+A login starts a family with a fixed seven-day default lifetime. The replacement inherits the initial expiry, picks up the current account role and gets a fresh JWT ID and random refresh secret. PostgreSQL stores only refresh digests. V3 adds a partial unique index so there can be at most one unrevoked row per family. The explicit flush writes the old revocation before Hibernate queues the successor insert. Flush does not commit the transaction.
+
+Locking only the submitted token would let a replay of T1 race with a rotation of T2. Acquiring the stable user lock first serializes both generations. The next query sees committed changes under PostgreSQL READ COMMITTED. This also briefly serializes refresh and logout across devices belonging to the same account. Only the matching family is revoked. A dedicated session row could narrow lock scope if measurements justify it.
+
+The service uses noRollbackFor on InvalidRefreshTokenException so the security action survives the error response. Other runtime errors, including signing or insert failures, roll back the revocation. Retain revoked rows through family expiry to detect reuse. A cleanup job remains future work.
+
+Strict reuse detection treats accidental simultaneous requests and a stolen token alike. Only send one refresh request per session at a time. If its response is lost, repeating the old request can force a new login. This trades retry convenience for immediate family revocation.
+
+### Build and verify
+
+```sh
+./mvnw -pl user-service -am clean verify
+docker compose --profile apps up -d --build user-service
+curl -fsS http://localhost:8081/actuator/health/readiness
+```
+
+Run LoginTests to reproduce the concurrent HTTP test, family revocation across generations, expiry, idempotent logout and isolation between two logins.

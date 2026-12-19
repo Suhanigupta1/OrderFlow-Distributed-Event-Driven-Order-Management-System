@@ -1,6 +1,8 @@
 package com.orderflow.user.controller;
 
 import com.orderflow.user.dto.RegisterRequest;
+import com.orderflow.user.dto.RefreshTokenRequest;
+import com.orderflow.user.service.RefreshTokenService;
 import com.orderflow.user.dto.LoginRequest;
 import com.orderflow.user.dto.AuthResponse;
 import org.springframework.http.ResponseEntity;
@@ -16,8 +18,22 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final AuthService auth;
 
-    public AuthController(AuthService auth) {
+    private final RefreshTokenService sessions;
+
+    public AuthController(AuthService auth, RefreshTokenService sessions) {
+        this.sessions = sessions;
         this.auth = auth;
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(sessions.rotate(request.refreshToken()));
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@Valid @RequestBody RefreshTokenRequest request) {
+        sessions.logout(request.refreshToken());
     }
 
     @PostMapping("/login")

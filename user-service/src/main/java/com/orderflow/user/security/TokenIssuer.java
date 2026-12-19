@@ -2,6 +2,7 @@ package com.orderflow.user.security;
 
 import com.orderflow.user.dto.AuthResponse;
 import com.orderflow.user.entity.RefreshToken;
+import com.orderflow.user.entity.User;
 import com.orderflow.user.repository.RefreshTokenRepository;
 import com.orderflow.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,9 +48,19 @@ public class TokenIssuer {
         var now = Instant.now();
         var roles = principal.getAuthorities().stream()
                 .map(authority -> authority.getAuthority().substring("ROLE_".length())).toList();
+        var user = users.getReferenceById(UUID.fromString(principal.getName()));
+        return issuePair(user, roles, UUID.randomUUID(), now, now.plus(refreshTtl));
+    }
+
+    public AuthResponse replace(RefreshToken previous, Instant now) {
+        var user = previous.getUser();
+        return issuePair(user, List.of(user.getRole().name()), previous.getFamilyId(), now, previous.getExpiresAt());
+    }
+
+    private AuthResponse issuePair(User user, List<String> roles, UUID family, Instant now, Instant expiry) {
         var claims = JwtClaimsSet.builder()
                 .issuer(JwtConfig.ISSUER).audience(List.of(JwtConfig.AUDIENCE))
-                .subject(principal.getName()).id(UUID.randomUUID().toString())
+                .subject(user.getId().toString()).id(UUID.randomUUID().toString())
                 .issuedAt(now).expiresAt(now.plus(accessTtl)).claim("roles", roles).build();
         var header = JwsHeader.with(SignatureAlgorithm.RS256).build();
         var access = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
@@ -57,12 +68,11 @@ public class TokenIssuer {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         var refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        var user = users.getReferenceById(UUID.fromString(principal.getName()));
-        tokens.save(new RefreshToken(user, digest(refresh), UUID.randomUUID(), now, now.plus(refreshTtl)));
+        tokens.save(new RefreshToken(user, digest(refresh), family, now, expiry));
         return new AuthResponse(access, refresh, "Bearer", accessTtl.toSeconds());
     }
 
-    private static String digest(String token) {
+    public static String digest(String token) {
         try {
             var hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);

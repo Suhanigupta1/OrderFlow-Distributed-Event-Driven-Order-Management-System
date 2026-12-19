@@ -1,6 +1,6 @@
 # OrderFlow
 
-**Milestone 2 in progress · Step 2.4** — [Registration and login](docs/milestones/milestone-02-security.md) are available directly on User Service at `POST /api/v1/auth/register` and `POST /api/v1/auth/login` on port 8081. The service issues and verifies RS256 access tokens. Local restarts invalidate access tokens unless a stable signing key is configured. Refresh, logout and profile endpoints are pending.
+**Milestone 2 in progress · Step 2.5** — User Service on port 8081 supports registration, login, [refresh-token rotation and logout](docs/milestones/milestone-02-security.md) via POST under `/api/v1/auth`. Local restarts invalidate RS256 access tokens unless a stable signing key is configured. Profile and gateway integration are pending.
 
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 

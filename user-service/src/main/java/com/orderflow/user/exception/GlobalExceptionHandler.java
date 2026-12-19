@@ -16,6 +16,13 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    ProblemDetail invalidRefreshToken(InvalidRefreshTokenException ex) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problem.setProperty("code", "INVALID_REFRESH_TOKEN");
+        return problem;
+    }
+
     @ExceptionHandler(DuplicateEmailException.class)
     ProblemDetail duplicateEmail(DuplicateEmailException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
