@@ -62,3 +62,42 @@ sequenceDiagram
 ```
 
 An inventory rejection cancels before payment. An ambiguous response requires reconciliation. If commitment definitively fails after payment, refund and release before cancellation. The orchestrator will persist progress and consumers will deduplicate events. These are future behaviors.
+
+## Milestone 2 · Identity and sessions
+
+```mermaid
+flowchart LR
+    Client[Postman or Swagger UI]
+    subgraph US[User Service on 8081]
+        Web[Spring Security]
+        Auth[Registration and login]
+        Session[Rotation and logout]
+        Profile[Current profile]
+        Sign[RS256 issuer]
+        Verify[JWT verifier]
+        Docs[OpenAPI and Swagger UI]
+    end
+    Client -->|POST auth| Web
+    Client -->|GET me with access JWT| Web
+    Client -->|GET docs| Web
+    Web --> Docs
+    Web --> Auth
+    Web --> Session
+    Web --> Verify
+    Verify -->|Customer or admin| Profile
+    Auth --> Sign
+    Session --> Sign
+    Auth --> Users[(user_db.users)]
+    Profile --> Users
+    Session -->|Lock owner| Users
+    Session --> Tokens[(user_db.refresh_tokens)]
+    Sign -->|Store digest| Tokens
+    Key[Private signing key] --> Sign
+    Key -->|Derive public key| Verify
+```
+
+**Trust boundary.** Clients reach User Service directly. The gateway does not route identity requests yet. The authentication endpoints take credentials in JSON. Only the access JWT is accepted as a Bearer credential. Session records are durable in PostgreSQL. The service holds no HTTP session between calls.
+
+**Failure boundaries.** PostgreSQL is required for profile reads and session changes. A signing error during rotation rolls back the attempted replacement. A committed response lost in transit can lead to replay detection and require login. A local restart replaces the in-memory key. Before running replicas, provision durable signing material and distribute only public verification keys to downstream services.
+
+See the [transaction design](LLD.md#milestone-2--authentication-internals) and [interactive walkthrough](../milestones/milestone-02-security.md#step-28--swagger-ui).

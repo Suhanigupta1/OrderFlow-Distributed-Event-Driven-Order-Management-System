@@ -1,8 +1,14 @@
 # OrderFlow
 
+**Milestone 2 · User Service** — [Open Swagger UI](http://localhost:8081/swagger-ui/index.html) or [view the OpenAPI contract](http://localhost:8081/v3/api-docs) after local startup. Register, log in, authorize with the access JWT, read your profile and rotate or revoke a session. [Follow the walkthrough](docs/milestones/milestone-02-security.md#step-28--swagger-ui). Gateway routing is pending.
+
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 
-**Milestone 1 · Foundation** — Seven independently packaged applications, six PostgreSQL databases, Flyway migrations, Kafka in KRaft mode and Redis. The applications expose health endpoints. Gateway routes, business APIs, JWT, event handling and the Saga are planned.
+**Milestone 1 · Foundation** — Seven independently packaged applications, six PostgreSQL databases, Flyway migrations, Kafka in KRaft mode and Redis. The applications expose health endpoints. Gateway routes, order processing, event handling and the Saga are planned.
+
+### User Service test coverage
+
+Run `./mvnw -pl user-service -am clean verify` with Docker running. Open `user-service/target/site/jacoco/index.html` for the local JaCoCo report. The [verification notes](docs/milestones/milestone-02-security.md#step-27--authentication-verification) cover the HTTP lifecycle, rollback and log checks.
 
 ## Architecture
 
@@ -76,3 +82,5 @@ docker compose --profile apps down
 - [Foundation walkthrough](docs/milestones/milestone-01-foundation.md)
 - [Post-deployment mock interview · questions only](docs/interview-preparation/mock-interview.md)
 - [Foundation study guide with answers](docs/interview-preparation/milestone-01-foundation.md)
+- [User Service walkthrough, testing and Swagger](docs/milestones/milestone-02-security.md)
+- [User Service study guide with 23 answers](docs/interview-preparation/milestone-02-user-service.md)

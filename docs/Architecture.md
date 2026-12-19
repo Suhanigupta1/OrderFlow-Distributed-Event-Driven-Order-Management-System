@@ -1,5 +1,7 @@
 # Event-Driven Order Management System
 
+> **Milestone 2** — User Service exposes all five identity APIs directly on port 8081. See the [interactive API guide](milestones/milestone-02-security.md#step-28--swagger-ui), [identity HLD](architecture/HLD.md#milestone-2--identity-and-sessions) and [authentication LLD](architecture/LLD.md#milestone-2--authentication-internals). The gateway is not yet integrated.
+
 > **Implementation status · Milestone 1** — The gateway and six service applications expose health checks. Each business service has a dedicated PostgreSQL database and a V1 migration. Kafka and Redis run as local infrastructure. Business flows below describe the target architecture. See the [HLD](architecture/HLD.md), [LLD](architecture/LLD.md) and [runbook](../README.md).
 
 ## 1. Project Overview

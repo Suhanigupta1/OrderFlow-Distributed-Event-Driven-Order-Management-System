@@ -3,3 +3,7 @@ target/
 .idea/
 *.iml
 .DS_Store
+
+# Local signing credentials
+*.pem
+*.key
