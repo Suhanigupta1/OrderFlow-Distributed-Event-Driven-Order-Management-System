@@ -34,3 +34,6 @@ Attempt these questions after the whole project is complete and deployed. Use th
 16. How does a verified JWT become the controller's @AuthenticationPrincipal? What would happen without @EnableMethodSecurity?
 17. Why does an allowed role alone fail to establish ownership? Explain why a supplied userId or X-User-Id cannot change the profile returned by /me.
 18. Which profile data can change immediately after login, and which authorization decisions still depend on the access token? When should this endpoint return 401 versus 403?
+19. How would you prove a failed token replacement rolls back a revocation that Hibernate has already flushed? Why is a mock repository insufficient?
+20. What belongs in a Mockito unit test, a PostgreSQL integration test and a complete HTTP authentication flow? Which risks remain after all three pass?
+21. Why can high line coverage hide a missed authorization branch? Give one example from the token issuer and explain the regression test.

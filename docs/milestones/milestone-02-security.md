@@ -287,3 +287,73 @@ curl -i http://localhost:8081/api/v1/users/me
 ```
 
 The last command intentionally omits credentials and should return 401. ProfileTests uses PostgreSQL and real signed JWTs to verify customer and administrator ownership, current data, forbidden roles and invalid identities.
+
+## Step 2.7 · Authentication verification
+
+### Reproduce the checks
+
+Run from the repository root with Java 21 and Docker running. Mockito and JUnit Jupiter come from the existing Boot test starter. JaCoCo runs as a Maven build plugin for User Service. Its test agent records executed bytecode and its verify goal produces HTML, XML and CSV reports.
+
+```sh
+# Fast service tests without Docker
+./mvnw -pl user-service -Dtest=AuthServiceTests,TokenIssuerTests test
+# HTTP lifecycle and rollback against disposable PostgreSQL
+./mvnw -pl user-service -Dtest=AuthenticationLifecycleTests test
+# Clean build and coverage report for the entire User Service
+./mvnw -pl user-service -am clean verify
+# On macOS
+open user-service/target/site/jacoco/index.html
+```
+
+Run clean verify for a fresh measurement. A selective test run measures only the paths it exercises. Maven clean removes previous reports. Generated reports stay under target and out of Git.
+
+### Why the tests use different boundaries
+
+| Boundary | Evidence | Limitation |
+|---|---|---|
+| JUnit and Mockito | A failed password check never invokes token issuance. Registration passes the encoded password to persistence. Non-role authorities stay out of role claims. | Mocks cannot demonstrate a database rollback. |
+| Spring MVC security tests | The filter chain protects private paths and keeps health probes public. | A mock principal bypasses signature validation. |
+| Testcontainers and HTTP | Requests traverse the real web server, security chain, JPA and PostgreSQL. Login, profile, refresh and logout work together for a registered account. | Covers User Service directly. Gateway routing, browser storage and multi-replica behavior remain untested. |
+
+### What happens when the signing provider fails?
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as RefreshTokenService
+    participant DB as PostgreSQL
+    participant E as JWT encoder
+    C->>S: Refresh T1
+    S->>DB: Lock and flush revocation of T1
+    S->>E: Sign replacement access token
+    E-->>S: JwtEncodingException
+    S->>DB: Roll back
+    S-->>C: 500 TOKEN_ISSUANCE_FAILED
+    C->>S: Retry T1 after signer recovery
+    S-->>C: 200 with replacement pair
+```
+
+The rollback test uses a Mockito spy to fail one signing call. It checks the committed token row from outside the request transaction and retries through HTTP. A flush sends SQL to PostgreSQL. Only commit makes the revocation permanent. Replay deliberately commits revocation on a 401, while an infrastructure failure rolls it back. A lost HTTP response after a successful commit has different semantics and must follow the strict reuse policy from Step 2.5.
+
+### Review notes
+
+- TokenIssuer now filters authorities by the ROLE_ prefix before stripping it. Blind substring extraction could turn a future scope into a role or fail on a short authority.
+- Credential-bearing records redact their string representations. The signing error handler logs a fixed diagnostic and returns a generic problem response. Avoid enabling request body, Authorization header or SQL bind-value logging in deployment.
+- Logout blocks renewal. The lifecycle test also confirms an existing access JWT still works immediately after logout. Short access lifetimes bound that window.
+- The HTTP test exercises the actual Spring transaction proxy. Keep signing errors outside the noRollbackFor exception class and handle them at the web boundary.
+
+### Measured results · Step 2.7
+
+The clean User Service verify run passed 42 tests with zero failures, errors or skips. JaCoCo 0.8.13 reported the following module totals from target/site/jacoco/jacoco.xml. These are test coverage measurements for this step, not performance results.
+
+| Counter | Covered | Total | Coverage |
+|---|---:|---:|---:|
+| Lines | 244 | 251 | 97.2% |
+| Branches | 42 | 56 | 75.0% |
+| Instructions | 1166 | 1196 | 97.5% |
+| Methods | 94 | 95 | 98.9% |
+| Classes | 21 | 21 | 100% |
+
+Fourteen branch outcomes remain uncovered. Examples include invalid token timestamp ordering, missing claims and invalid key configuration. A line can execute while only one side of its condition runs. Inspect the highlighted branches in the HTML report before prioritizing new tests.
+
+During review, DEBUG logging of test HTTP maps exposed disposable passwords and tokens. Spring Web now defaults to INFO and Hibernate bind tracing is off. The rollback test checks captured output for its fixture password, raw refresh token and provider diagnostic. This is a targeted regression check. External logging configuration and infrastructure access logs still need review at deployment.

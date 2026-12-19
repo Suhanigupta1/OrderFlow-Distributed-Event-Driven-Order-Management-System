@@ -7,6 +7,7 @@ import com.orderflow.user.repository.RefreshTokenRepository;
 import com.orderflow.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
@@ -47,7 +48,10 @@ public class TokenIssuer {
     public AuthResponse issue(Authentication principal) {
         var now = Instant.now();
         var roles = principal.getAuthorities().stream()
-                .map(authority -> authority.getAuthority().substring("ROLE_".length())).toList();
+                .map(GrantedAuthority::getAuthority)
+                .filter(value -> value != null && value.startsWith("ROLE_"))
+                .map(value -> value.substring("ROLE_".length()))
+                .toList();
         var user = users.getReferenceById(UUID.fromString(principal.getName()));
         return issuePair(user, roles, UUID.randomUUID(), now, now.plus(refreshTtl));
     }

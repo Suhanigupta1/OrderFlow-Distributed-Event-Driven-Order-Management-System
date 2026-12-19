@@ -1,10 +1,14 @@
 # OrderFlow
 
-**Milestone 2 in progress · Step 2.6** — User Service on port 8081 supports registration, login, refresh and logout under `/api/v1/auth`, plus [GET /api/v1/users/me](docs/milestones/milestone-02-security.md) with a Bearer access token. Local restarts invalidate RS256 access tokens unless a stable signing key is configured. Gateway integration is pending.
+**Milestone 2 in progress · Step 2.7** — User Service on port 8081 supports registration, login, refresh and logout under `/api/v1/auth`, plus [GET /api/v1/users/me](docs/milestones/milestone-02-security.md) with a Bearer access token. Local restarts invalidate RS256 access tokens unless a stable signing key is configured. Gateway integration is pending.
 
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 
 **Milestone 1 · Foundation** — Seven independently packaged applications, six PostgreSQL databases, Flyway migrations, Kafka in KRaft mode and Redis. The applications expose health endpoints. Gateway routes, order processing, event handling and the Saga are planned.
+
+### User Service test coverage
+
+Run `./mvnw -pl user-service -am clean verify` with Docker running. Open `user-service/target/site/jacoco/index.html` for the local JaCoCo report. The [verification notes](docs/milestones/milestone-02-security.md#step-27--authentication-verification) cover the HTTP lifecycle, rollback and log checks.
 
 ## Architecture
 

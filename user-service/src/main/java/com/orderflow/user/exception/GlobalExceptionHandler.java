@@ -1,5 +1,9 @@
 package com.orderflow.user.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.oauth2.jwt.JwtEncodingException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -9,7 +13,17 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(JwtEncodingException.class)
+    ProblemDetail signingFailure() {
+        log.error("JWT signing failed. Check the configured signing key and provider.");
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Token issuance failed.");
+        problem.setProperty("code", "TOKEN_ISSUANCE_FAILED");
+        return problem;
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
     ProblemDetail invalidCredentials() {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
         problem.setProperty("code", "INVALID_CREDENTIALS");

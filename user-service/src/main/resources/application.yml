@@ -33,3 +33,8 @@ management:
       group:
         readiness:
           include: readinessState,db
+logging:
+  level:
+    # HTTP client maps and validation errors can contain raw credentials at DEBUG.
+    org.springframework.web: INFO
+    org.hibernate.orm.jdbc.bind: "OFF"
