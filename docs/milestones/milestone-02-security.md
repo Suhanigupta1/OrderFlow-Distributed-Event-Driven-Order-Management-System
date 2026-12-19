@@ -14,7 +14,7 @@ flowchart TD
     E -->|Yes| G[Spring MVC]
 ```
 
-The servlet filters run before MVC chooses a controller. That explains why a request to the future profile endpoint already returns 401. Spring's internal error dispatch can render the original error. A direct request to /error still needs authentication.
+The servlet filters run before MVC chooses a controller. That explains why a request to the profile endpoint without credentials already returns 401. Spring's internal error dispatch can render the original error. A direct request to /error still needs authentication.
 
 The security starter supplies the filter chain and BCrypt. A PasswordEncoder bean lets the registration service depend on the interface. BCrypt generates a fresh salt on every encode call, so verify passwords with matches. The validation starter will support request constraints. The resource server starter supplies bearer token and JOSE support for the JWT step. No production authentication mechanism is enabled yet. Spring Security Test injects a principal for one request in a test-only controller.
 
@@ -138,7 +138,7 @@ Run the Step 2.1 build and Compose commands, then register the disposable accoun
 {"email":"sam@example.org","password":"local-example-only"}
 ```
 
-The 200 response contains accessToken, refreshToken, tokenType (Bearer) and expiresIn (900 seconds by default). Cache-Control is no-store. Keep both tokens private. Missing or malformed fields return 400. Unknown accounts and incorrect passwords return the same 401 INVALID_CREDENTIALS. Public clients should omit stale Authorization headers on login. Refresh and logout are covered in Step 2.5. The profile endpoint is pending.
+The 200 response contains accessToken, refreshToken, tokenType (Bearer) and expiresIn (900 seconds by default). Cache-Control is no-store. Keep both tokens private. Missing or malformed fields return 400. Unknown accounts and incorrect passwords return the same 401 INVALID_CREDENTIALS. Public clients should omit stale Authorization headers on login. Refresh and logout are covered in Step 2.5. Use the access token for the profile endpoint in Step 2.6.
 
 ```mermaid
 sequenceDiagram
@@ -245,3 +245,45 @@ curl -fsS http://localhost:8081/actuator/health/readiness
 ```
 
 Run LoginTests to reproduce the concurrent HTTP test, family revocation across generations, expiry, idempotent logout and isolation between two logins.
+
+## Step 2.6 · Current user profile
+
+Log in, then select Bearer Token in Postman and supply the **accessToken** value. Send GET http://localhost:8081/api/v1/users/me with no body. The response contains only id, name, email and role. Cache-Control is no-store.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Spring Security
+    participant M as UserController
+    participant U as UserService
+    participant P as PostgreSQL
+    C->>S: GET /api/v1/users/me with Bearer JWT
+    S->>S: Validate signature, issuer, audience, expiry and UUID subject
+    S->>S: Map roles and check method authorization
+    S->>M: Inject authenticated JWT
+    M->>U: Request profile for JWT subject
+    U->>P: Find user by primary key
+    P-->>U: Current account
+    U-->>C: 200 with UserResponse via controller
+```
+
+Spring Security stores the verified authentication in the request's security context, normally accessed via SecurityContextHolder. The MVC argument resolver injects its principal with @AuthenticationPrincipal. This keeps the controller independent of static context access. @EnableMethodSecurity activates the @PreAuthorize check for CUSTOMER or ADMIN. Spring adds the ROLE_ prefix when evaluating hasAnyRole.
+
+Authorization and ownership answer different questions. The role allows calling the method. Only the verified subject selects a row. Even an administrator cannot choose a different profile by sending a query parameter or identity header. The service maps the record inside a read-only transaction. Reading from PostgreSQL costs one lookup but avoids stale profile fields and putting email into the JWT. Role authorization still uses the signed role until token expiry or renewal.
+
+| Result | Meaning |
+|---|---|
+| 200 | Current profile returned |
+| 401 | Credentials missing or invalid, malformed subject, or account no longer exists |
+| 403 | Valid authentication without CUSTOMER or ADMIN authority |
+
+### Build and verify
+
+```sh
+./mvnw -pl user-service -Dtest=ProfileTests test
+./mvnw -pl user-service -am clean verify
+docker compose --profile apps up -d --build user-service
+curl -i http://localhost:8081/api/v1/users/me
+```
+
+The last command intentionally omits credentials and should return 401. ProfileTests uses PostgreSQL and real signed JWTs to verify customer and administrator ownership, current data, forbidden roles and invalid identities.

@@ -31,3 +31,6 @@ Attempt these questions after the whole project is complete and deployed. Use th
 13. Why can a lock on one refresh-token row miss a replay racing with rotation of a newer token? What does locking the owner cost?
 14. Why flush the revocation before inserting the replacement? How does flushing differ from committing?
 15. How can a 401 response accidentally roll back replay protection? Explain the behavior when a client retries after losing a successful response.
+16. How does a verified JWT become the controller's @AuthenticationPrincipal? What would happen without @EnableMethodSecurity?
+17. Why does an allowed role alone fail to establish ownership? Explain why a supplied userId or X-User-Id cannot change the profile returned by /me.
+18. Which profile data can change immediately after login, and which authorization decisions still depend on the access token? When should this endpoint return 401 versus 403?

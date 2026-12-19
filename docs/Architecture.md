@@ -1,6 +1,6 @@
 # Event-Driven Order Management System
 
-> **Step 2.5** — User Service exposes GET health probes and POST registration, login, refresh and logout on port 8081. The [session design](milestones/milestone-02-security.md) combines stateless RS256 access tokens with PostgreSQL-backed refresh sessions. Rotation preserves the initial session expiry. Reuse revokes the current token in that family. Profile and gateway integration are pending.
+> **Step 2.6** — User Service exposes three health probes, four POST authentication endpoints and a protected GET /api/v1/users/me on port 8081. The [profile flow](milestones/milestone-02-security.md) uses the verified JWT subject for ownership and PostgreSQL for current account data. The gateway is not yet integrated.
 
 > **Implementation status · Milestone 1** — The gateway and six service applications expose health checks. Each business service has a dedicated PostgreSQL database and a V1 migration. Kafka and Redis run as local infrastructure. Business flows below describe the target architecture. See the [HLD](architecture/HLD.md), [LLD](architecture/LLD.md) and [runbook](../README.md).
 

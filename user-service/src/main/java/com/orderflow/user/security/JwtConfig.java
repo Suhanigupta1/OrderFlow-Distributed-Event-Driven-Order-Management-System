@@ -23,6 +23,7 @@ import java.security.spec.RSAPublicKeySpec;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Configuration(proxyBeanMethods = false)
 public class JwtConfig {
@@ -65,7 +66,16 @@ public class JwtConfig {
                 new JwtIssuerValidator(ISSUER),
                 new JwtClaimValidator<List<String>>("aud", aud -> aud != null && aud.contains(AUDIENCE)),
                 new JwtClaimValidator<Instant>("exp", exp -> exp != null),
-                new JwtClaimValidator<String>("sub", sub -> sub != null && !sub.isBlank())));
+                new JwtClaimValidator<String>("sub", JwtConfig::isAccountId)));
         return decoder;
+    }
+
+    private static boolean isAccountId(String subject) {
+        if (subject == null) return false;
+        try {
+            return UUID.fromString(subject).toString().equalsIgnoreCase(subject);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 }
