@@ -1,6 +1,10 @@
 package com.orderflow.user.controller;
 
 import com.orderflow.user.dto.RegisterRequest;
+import com.orderflow.user.dto.LoginRequest;
+import com.orderflow.user.dto.AuthResponse;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 import com.orderflow.user.dto.UserResponse;
 import com.orderflow.user.service.AuthService;
 import jakarta.validation.Valid;
@@ -14,6 +18,11 @@ public class AuthController {
 
     public AuthController(AuthService auth) {
         this.auth = auth;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(auth.login(request));
     }
 
     @PostMapping("/register")

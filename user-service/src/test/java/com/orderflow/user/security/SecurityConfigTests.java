@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(SecurityConfigTests.Probe.class)
-@Import({SecurityConfig.class, SecurityConfigTests.Probe.class})
+@Import({SecurityConfig.class, JwtConfig.class, SecurityConfigTests.Probe.class})
 class SecurityConfigTests {
     @RestController
     static class Probe {

@@ -1,6 +1,6 @@
 # Event-Driven Order Management System
 
-> **Step 2.3** — User Service exposes three public GET health probes and POST registration on port 8081. A [stateless security filter chain](milestones/milestone-02-security.md) protects other requests. A PostgreSQL unique index arbitrates duplicate registrations. Refresh tokens have a nullable revocation timestamp. Login and token issuance are pending.
+> **Step 2.4** — User Service exposes three GET health probes and POST registration and login on port 8081. Its [stateless security filter chain](milestones/milestone-02-security.md) verifies RS256 access tokens and maps roles. A PostgreSQL unique index arbitrates duplicate registrations. Refresh tokens have a nullable revocation timestamp. Rotation, logout, profile and gateway integration are pending.
 
 > **Implementation status · Milestone 1** — The gateway and six service applications expose health checks. Each business service has a dedicated PostgreSQL database and a V1 migration. Kafka and Redis run as local infrastructure. Business flows below describe the target architecture. See the [HLD](architecture/HLD.md), [LLD](architecture/LLD.md) and [runbook](../README.md).
 

@@ -129,3 +129,70 @@ The integration test releases two HTTP clients through a barrier on Java 21 virt
 ```sh
 ./mvnw -pl user-service -Dtest=RegistrationTests test
 ```
+
+## Step 2.4 · Login and token issuance
+
+Run the Step 2.1 build and Compose commands, then register the disposable account from Step 2.3. In Postman send POST http://localhost:8081/api/v1/auth/login with a JSON body.
+
+```json
+{"email":"sam@example.org","password":"local-example-only"}
+```
+
+The 200 response contains accessToken, refreshToken, tokenType (Bearer) and expiresIn (900 seconds by default). Cache-Control is no-store. Keep both tokens private. Missing or malformed fields return 400. Unknown accounts and incorrect passwords return the same 401 INVALID_CREDENTIALS. Public clients should omit stale Authorization headers on login. Refresh, logout and profile endpoints come later.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as AuthService
+    participant D as DaoAuthenticationProvider
+    participant U as UserDetailsService
+    participant T as TokenIssuer
+    participant P as PostgreSQL
+    C->>A: Login via validated controller
+    A->>D: Authenticate via ProviderManager
+    D->>U: Load normalized email
+    U->>P: Read user
+    U-->>D: UUID, password hash and role
+    D->>D: BCrypt matches
+    alt Invalid credentials
+        D-->>C: Generic 401 via controller advice
+    else Authenticated
+        D-->>A: Authenticated principal
+        A->>T: Issue token pair
+        T->>T: Sign access JWT and generate random refresh token
+        T->>P: Commit refresh digest and new family
+        T-->>C: 200 via controller
+    end
+```
+
+### Trust and storage
+
+Spring Security's existing resource server starter supplies Nimbus JOSE support. PasswordAuthentication registers a UserDetailsService lambda and a ProviderManager. The lookup uses email, but the authenticated principal name is the stable user UUID. The signed JWT includes the UUID, roles, issuer, audience, issue time, expiry and a unique ID. It contains no password hash or email. A signature authenticates the claims without hiding them.
+
+JwtConfig restricts verification to RS256, checks the issuer orderflow-user-service and audience orderflow-api, requires a subject and expiry and uses zero clock skew. Keep clocks synchronized. SecurityConfig maps CUSTOMER to ROLE_CUSTOMER. The integration test uses a test-only route to verify the complete filter chain.
+
+Each login gets 32 random bytes encoded as an opaque URL-safe refresh token. Only its SHA-256 digest reaches PostgreSQL. A random token has high entropy, while human-chosen passwords require slow verification with BCrypt. A new family ID separates sessions. The save commits before the response is returned. This step does not implement refresh-token redemption.
+
+### Key and lifetime configuration
+
+| Spring property | Default | Notes |
+|---|---|---|
+| orderflow.jwt.private-key | Generated in memory | Use a file URI for an externally mounted PKCS#8 RSA private key of at least 2048 bits |
+| orderflow.jwt.access-ttl | 15m | At least one second |
+| orderflow.jwt.refresh-ttl | 7d | Longer than the access lifetime |
+
+The default local key changes on restart. For a stable key, run the JAR with a protected file outside the repository. Stop the Compose copy of User Service first to free port 8081. In a container, mount the key read-only and use its in-container file URI. A supplied unreadable key fails startup.
+
+```sh
+java -jar user-service/target/user-service-0.1.0-SNAPSHOT.jar --orderflow.jwt.private-key=file:/absolute/path/to/signing.pem
+```
+
+Before deployment, provision durable key material, publish only public verification keys to other services and plan key rotation. Independent ephemeral keys make tokens fail across replicas. Use TLS outside local development.
+
+### Verification
+
+```sh
+./mvnw -pl user-service -Dtest=LoginTests,JwtConfigTests test
+```
+
+Tests exercise valid credentials, generic errors, input validation, database digest storage, the role mapping and rejection of tampered, expired, wrong-issuer and wrong-audience access tokens. A separate key-loading test reconstructs the same public key across configurations.

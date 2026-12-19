@@ -9,6 +9,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    ProblemDetail invalidCredentials() {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+        problem.setProperty("code", "INVALID_CREDENTIALS");
+        return problem;
+    }
+
     @ExceptionHandler(DuplicateEmailException.class)
     ProblemDetail duplicateEmail(DuplicateEmailException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

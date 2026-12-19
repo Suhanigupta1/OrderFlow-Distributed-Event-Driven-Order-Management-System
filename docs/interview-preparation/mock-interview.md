@@ -25,3 +25,6 @@ Attempt these questions after the whole project is complete and deployed. Use th
 7. Why does registration hash the password before opening its database transaction? What changes if the transaction wraps the entire service method?
 8. How does the conflict target prevent an unrelated database error from becoming a misleading HTTP 409?
 9. How would you prevent privilege escalation through a registration DTO? What information does a duplicate-email response reveal?
+10. Trace login through AuthenticationManager, DaoAuthenticationProvider, UserDetailsService and BCrypt. Which object supplies the JWT subject?
+11. Why verify issuer, audience and expiry even when a token has a valid signature? Which services should hold the private key?
+12. Why store a fast digest of an opaque refresh token while using an adaptive hash for passwords? What changes if two service replicas generate independent signing keys?

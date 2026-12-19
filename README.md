@@ -1,10 +1,10 @@
 # OrderFlow
 
-**Milestone 2 in progress · Step 2.3** — [Customer registration](docs/milestones/milestone-02-security.md#step-23--customer-registration) is available directly on User Service at `POST http://localhost:8081/api/v1/auth/register`. Login, token rotation and JWT verification are pending.
+**Milestone 2 in progress · Step 2.4** — [Registration and login](docs/milestones/milestone-02-security.md) are available directly on User Service at `POST /api/v1/auth/register` and `POST /api/v1/auth/login` on port 8081. The service issues and verifies RS256 access tokens. Local restarts invalidate access tokens unless a stable signing key is configured. Refresh, logout and profile endpoints are pending.
 
 A Java 21 and Spring Boot 3.5 learning project exploring how an order survives retries, concurrent purchases and partial failures.
 
-**Milestone 1 · Foundation** — Seven independently packaged applications, six PostgreSQL databases, Flyway migrations, Kafka in KRaft mode and Redis. The applications expose health endpoints. Gateway routes, business APIs, JWT, event handling and the Saga are planned.
+**Milestone 1 · Foundation** — Seven independently packaged applications, six PostgreSQL databases, Flyway migrations, Kafka in KRaft mode and Redis. The applications expose health endpoints. Gateway routes, order processing, event handling and the Saga are planned.
 
 ## Architecture
 

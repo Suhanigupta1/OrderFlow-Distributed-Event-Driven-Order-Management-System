@@ -1,6 +1,11 @@
 package com.orderflow.user.service;
 
 import com.orderflow.user.dto.RegisterRequest;
+import com.orderflow.user.dto.AuthResponse;
+import com.orderflow.user.dto.LoginRequest;
+import com.orderflow.user.security.TokenIssuer;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import com.orderflow.user.dto.UserResponse;
 import com.orderflow.user.entity.User;
 import com.orderflow.user.exception.DuplicateEmailException;
@@ -18,9 +23,21 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
 
-    public AuthService(UserRepository users, PasswordEncoder encoder) {
+    private final AuthenticationManager authentication;
+    private final TokenIssuer tokens;
+
+    public AuthService(UserRepository users, PasswordEncoder encoder,
+                       AuthenticationManager authentication, TokenIssuer tokens) {
+        this.authentication = authentication;
+        this.tokens = tokens;
         this.users = users;
         this.encoder = encoder;
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        var credentials = UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password());
+        var principal = authentication.authenticate(credentials);
+        return tokens.issue(principal);
     }
 
     public UserResponse register(RegisterRequest request) {
