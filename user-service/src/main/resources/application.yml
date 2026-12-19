@@ -1,0 +1,32 @@
+server:
+  port: 8081
+  shutdown: graceful
+spring:
+  application:
+    name: user-service
+  config:
+    import: optional:file:./.env[.properties],optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:55432/user_db
+    username: user_app
+    password: ${USER_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    validate-migration-naming: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
